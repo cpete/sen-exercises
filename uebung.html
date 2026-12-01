@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Übung GitHub Actions</title>
+<style>
+:root {
+  --bg: #ffffff; --ink: #18202c; --muted: #5b6676; --line: #d9dee6;
+  --accent: #1f5fbf; --accent-soft: #e6eefb;
+  --ok: #1d7a46; --ok-soft: #e3f4ea; --warn: #9a6400; --warn-soft: #fdf1dc;
+  --code-bg: #0f1722; --code-ink: #dbe4f0;
+  --c-key: #7cc4ff; --c-str: #a8e08b; --c-com: #7d8a9c;
+  --inline: #eef1f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d; --ink: #e4e9f0; --muted: #9aa5b5; --line: #2a313c;
+    --accent: #7aaaf0; --accent-soft: #1a2638;
+    --ok: #6fd39a; --ok-soft: #15281e; --warn: #f0c060; --warn-soft: #2c2412;
+    --code-bg: #0a0e14; --inline: #222935;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12161d; --ink: #e4e9f0; --muted: #9aa5b5; --line: #2a313c;
+  --accent: #7aaaf0; --accent-soft: #1a2638;
+  --ok: #6fd39a; --ok-soft: #15281e; --warn: #f0c060; --warn-soft: #2c2412;
+  --code-bg: #0a0e14; --inline: #222935;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 17px; line-height: 1.6;
+}
+main { max-width: 860px; margin: 0 auto; padding: 40px 16px 80px; }
+header { border-bottom: 3px solid var(--accent); padding-bottom: 18px; margin-bottom: 28px; }
+.meta { color: var(--muted); font-size: 15px; margin: 0; }
+h1 { font-size: 32px; margin: 6px 0 8px; line-height: 1.2; }
+h2 { font-size: 23px; margin: 44px 0 10px; padding-top: 6px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+h2 .zeit { font-size: 14px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 2px 10px; border-radius: 999px; }
+h3 { font-size: 18px; margin: 22px 0 6px; }
+pre {
+  background: var(--code-bg); color: var(--code-ink); border-radius: 8px;
+  padding: 16px 18px; overflow-x: auto; font-size: 14.5px; line-height: 1.55;
+  font-family: "Cascadia Code", Consolas, Menlo, monospace;
+}
+code { font-family: "Cascadia Code", Consolas, Menlo, monospace; }
+p code, li code, td code { background: var(--inline); padding: 1px 6px; border-radius: 4px; font-size: .9em; }
+.k { color: var(--c-key); } .s { color: var(--c-str); } .c { color: var(--c-com); }
+.box { border: 1px solid var(--line); border-left: 5px solid var(--accent); background: var(--accent-soft); padding: 12px 18px; border-radius: 0 8px 8px 0; margin: 16px 0; }
+.box.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.box.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.box p { margin: 4px 0; }
+ol, ul { padding-left: 1.3em; }
+li { margin: 4px 0; }
+.frage { font-weight: 600; }
+.frage::before { content: "❓ "; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 16px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; }
+.check { list-style: none; padding-left: 0; }
+.check li::before { content: "☐ "; color: var(--accent); }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; margin: 12px 0; }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+@media print {
+  body { font-size: 12pt; }
+  main { padding: 0; }
+  h2 { break-after: avoid; }
+  pre, .box { break-inside: avoid; }
+  details { border: none; padding: 0; }
+  details:not([open]) { display: none; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Übung: Die erste CI-Pipeline mit GitHub Actions</h1>
+</header>
+
+<p>In dieser Übung richtet ihr für ein kleines TypeScript-Projekt, den <strong>Notenrechner</strong>, Schritt für Schritt eine CI-Pipeline ein. Am Ende wird bei jedem Push und jedem Pull Request automatisch geprüft, ob der Code den Lint-Regeln entspricht, ob er typkorrekt ist und ob alle Tests bestehen. In <code>main</code> kann nur noch gemergt werden, wenn die Pipeline grün ist.</p>
+
+<div class="box">
+  <p><strong>Das Starterprojekt</strong> enthält:</p>
+  <ul>
+    <li><code>src/notenrechner.ts</code>: gewichteter Notendurchschnitt nach ECTS, Prüfung „bestanden“</li>
+    <li><code>tests/notenrechner.test.ts</code>: Unit-Tests mit <a href="https://vitest.dev">Vitest</a></li>
+    <li><code>package.json</code> mit den Skripten <code>typecheck</code> (TypeScript-Compiler), <code>lint</code> (ESLint) und <code>test</code> (Vitest)</li>
+    <li><code>tsconfig.json</code>, <code>eslint.config.js</code>, <code>.gitignore</code>, <code>README.md</code></li>
+  </ul>
+</div>
+
+<!-- ============ Aufgabe 0 ============ -->
+<h2>Aufgabe 0 – Repository vorbereiten</h2>
+<ol>
+  <li>Checkt den Branch <code>exercise-ci-cd</code> aus dem Repo <code>sen-exercises</code> (https://github.com/cpete/sen-exercises) aus.</li>
+  <li>Legt auf GitHub ein neues <strong>öffentliches</strong> Repository an, z. B. <code>notenrechner-ci</code>. Hakt "Add a README file" <em>nicht</em> an.</li>
+  <li>Ladet die Dateien aus dem Branch <code>exercise-ci-cd</code> hoch:
+    <ul>
+      <li><strong>Im Browser:</strong> <em>uploading an existing file</em> bzw. <em>Add file › Upload files</em>, den Inhalt des Ordners inklusive der Ordner <code>src</code> und <code>tests</code> hineinziehen, Commit nach <code>main</code>.</li>
+      <li><strong>Oder per Git:</strong>
+<pre>git init -b main
+git add .
+git commit -m "Starterprojekt"
+git remote add origin https://github.com/&lt;ihr-name&gt;/notenrechner-ci.git
+git push -u origin main</pre></li>
+    </ul>
+  </li>
+  <li>Prüft, dass die Ordner <code>src</code> und <code>tests</code> im Repository sichtbar sind. Ein Ordner <code>node_modules</code> gehört <strong>nicht</strong> ins Repository.</li>
+</ol>
+<div class="box warn"><p><strong>Warum öffentlich?</strong> Für öffentliche Repositories sind GitHub-gehostete Runner kostenlos, und Branch Protection ist auch im kostenlosen Plan verfügbar.</p></div>
+
+<!-- ============ Aufgabe 1 ============ -->
+<h2>Aufgabe 1 – „Hallo CI“</h2>
+<p>Workflows liegen als YAML-Dateien im Ordner <code>.github/workflows/</code>. Legt im Browser über <em>Add file › Create new file</em> die Datei <code>.github/workflows/ci.yml</code> an. Wenn ihr den Pfad mit Schrägstrichen eintippt, legt GitHub die Ordner automatisch an.</p>
+<pre><span class="k">name</span>: <span class="s">CI</span>
+
+<span class="k">on</span>:
+  <span class="k">push</span>:
+  <span class="k">workflow_dispatch</span>:        <span class="c"># erlaubt manuelles Starten im Reiter "Actions"</span>
+
+<span class="k">jobs</span>:
+  <span class="k">hallo</span>:
+    <span class="k">runs-on</span>: <span class="s">ubuntu-latest</span>
+    <span class="k">steps</span>:
+      - <span class="k">name</span>: <span class="s">Begrüßung</span>
+        <span class="k">run</span>: <span class="s">echo "Hallo CI! Commit ${{ github.sha }} von ${{ github.actor }}"</span>
+
+      - <span class="k">name</span>: <span class="s">Umgebung erkunden</span>
+        <span class="k">run</span>: <span class="s">|
+          uname -a
+          node --version
+          npm --version
+          pwd
+          ls -la</span></pre>
+<ol>
+  <li>Committet die Datei direkt nach <code>main</code>.</li>
+  <li>Öffnet den Reiter <strong>Actions</strong>. Klickt auf den laufenden Workflow, dann auf den Job <code>hallo</code>, und klappet die Steps auf.</li>
+</ol>
+<p class="frage">Was gibt <code>ls -la</code> aus? Warum sehen Sie Ihre Projektdateien nicht?</p>
+<details><summary>Lösungshinweis</summary>
+<p>Das Verzeichnis ist leer. Jeder Job läuft auf einer <strong>frischen virtuellen Maschine</strong>, und der Code wird nicht automatisch geholt. Dafür gibt es die Action <code>actions/checkout</code> (siehe Aufgabe 2). Node.js ist auf dem Runner zwar vorinstalliert, aber wir müssen die Version mit <code>actions/setup-node</code> festlegen.</p></details>
+
+<!-- ============ Aufgabe 2 ============ -->
+<h2>Aufgabe 2 – Build &amp; Test</h2>
+<p>Ersetzt den Job <code>hallo</code> durch einen Job <code>test</code>, der das Projekt prüft und testet. Bearbeitet dazu <code>ci.yml</code> (Stift-Symbol) und füllt die Lücken (<code>TODO</code>). Die passenden npm-Skripte findet ihr in der <code>package.json</code>.</p>
+<pre><span class="k">name</span>: <span class="s">CI</span>
+
+<span class="k">on</span>:
+  <span class="k">push</span>:
+    <span class="k">branches</span>: [<span class="s">main</span>]
+  <span class="k">pull_request</span>:
+    <span class="k">branches</span>: [<span class="s">main</span>]
+  <span class="k">workflow_dispatch</span>:
+
+<span class="k">jobs</span>:
+  <span class="k">test</span>:
+    <span class="k">runs-on</span>: <span class="s">ubuntu-latest</span>
+    <span class="k">steps</span>:
+      - <span class="k">name</span>: <span class="s">Code auschecken</span>
+        <span class="k">uses</span>: <span class="s">actions/checkout@v5</span>
+
+      - <span class="k">name</span>: <span class="s">Node.js einrichten</span>
+        <span class="k">uses</span>: <span class="s">actions/setup-node@v5</span>
+        <span class="k">with</span>:
+          <span class="k">node-version</span>: <span class="c"># TODO: z. B. 24</span>
+
+      - <span class="k">name</span>: <span class="s">Abhängigkeiten installieren</span>
+        <span class="k">run</span>: <span class="c"># TODO</span>
+
+      - <span class="k">name</span>: <span class="s">Typen prüfen (Build)</span>
+        <span class="k">run</span>: <span class="c"># TODO: npm-Skript für den TypeScript-Compiler</span>
+
+      - <span class="k">name</span>: <span class="s">Tests ausführen</span>
+        <span class="k">run</span>: <span class="c"># TODO</span></pre>
+<ol>
+  <li>Committet und beobachtet den Lauf im Reiter <strong>Actions</strong>. Alle Steps sollten grün sein.</li>
+  <li>Seht euch die Ausgabe des Test-Steps an: Wie viele Tests wurden ausgeführt?</li>
+</ol>
+<p class="frage">Vitest kann TypeScript direkt ausführen. Wozu brauchen wir dann noch einen eigenen Step <code>typecheck</code>?</p>
+<details><summary>Lösungshinweis</summary>
+<p><code>node-version: 24</code>, <code>run: npm install</code>, <code>run: npm run typecheck</code>, <code>run: npm test</code>.</p>
+<p>Vitest entfernt die Typannotationen nur, <strong>ohne die Typen zu prüfen</strong>. Ein Typfehler wie <code>istBestanden("4,0")</code> fällt in den Tests womöglich gar nicht auf. Erst <code>tsc</code> prüft die Typen und übernimmt damit bei TypeScript die Rolle des „Builds“.</p></details>
+
+<!-- ============ Aufgabe 3 ============ -->
+<h2>Aufgabe 3 – Rot → Grün: ein neues Feature</h2>
+<p>Der Notenrechner soll Noten verbal einordnen. Die Fachabteilung hat die Anforderung bereits als Tests formuliert:</p>
+<table>
+  <tr><th>Note</th><th>Notenstufe</th></tr>
+  <tr><td>1,0 – 1,5</td><td>sehr gut</td></tr>
+  <tr><td>1,6 – 2,5</td><td>gut</td></tr>
+  <tr><td>2,6 – 3,5</td><td>befriedigend</td></tr>
+  <tr><td>3,6 – 4,0</td><td>ausreichend</td></tr>
+  <tr><td>über 4,0</td><td>nicht ausreichend</td></tr>
+</table>
+<ol>
+  <li>Ergänzt <strong>zuerst nur die Tests</strong>: Erweitert in <code>tests/notenrechner.test.ts</code> den Import um <code>notenstufe</code>, und fügt am Dateiende den folgenden Block ein:
+<pre><span class="k">import</span> { gewichteterSchnitt, istBestanden, notenstufe } <span class="k">from</span> <span class="s">"../src/notenrechner"</span>;
+
+<span class="c">// ... bestehende Tests ...</span>
+
+<span class="k">describe</span>(<span class="s">"notenstufe"</span>, () =&gt; {
+  <span class="k">it</span>.each([
+    { note: <span class="s">1.0</span>, erwartet: <span class="s">"sehr gut"</span> },
+    { note: <span class="s">1.5</span>, erwartet: <span class="s">"sehr gut"</span> },
+    { note: <span class="s">1.6</span>, erwartet: <span class="s">"gut"</span> },
+    { note: <span class="s">2.5</span>, erwartet: <span class="s">"gut"</span> },
+    { note: <span class="s">2.6</span>, erwartet: <span class="s">"befriedigend"</span> },
+    { note: <span class="s">3.5</span>, erwartet: <span class="s">"befriedigend"</span> },
+    { note: <span class="s">3.6</span>, erwartet: <span class="s">"ausreichend"</span> },
+    { note: <span class="s">4.0</span>, erwartet: <span class="s">"ausreichend"</span> },
+    { note: <span class="s">4.3</span>, erwartet: <span class="s">"nicht ausreichend"</span> },
+    { note: <span class="s">5.0</span>, erwartet: <span class="s">"nicht ausreichend"</span> },
+  ])(<span class="s">"Note $note -&gt; $erwartet"</span>, ({ note, erwartet }) =&gt; {
+    <span class="k">expect</span>(notenstufe(note)).toBe(erwartet);
+  });
+
+  <span class="k">it</span>(<span class="s">"wirft bei ungültiger Note einen Fehler"</span>, () =&gt; {
+    <span class="k">expect</span>(() =&gt; notenstufe(<span class="s">6.0</span>)).toThrow(RangeError);
+  });
+});</pre></li>
+  <li>Committet. Die Pipeline wird <strong>rot</strong>. Öffnet das Log und findet heraus, <strong>in welchem Step</strong> sie zuerst scheitert und mit welcher Meldung.</li>
+  <li>Implementiert die Funktion <code>export function notenstufe(note: number): string</code> in <code>src/notenrechner.ts</code>. Ungültige Noten sollen, wie bei den anderen Funktionen, einen <code>RangeError</code> auslösen.</li>
+  <li>Committet erneut, bis die Pipeline <strong>grün</strong> ist.</li>
+</ol>
+<details><summary>Lösungshinweis</summary>
+<p>Zuerst scheitert bereits <code>typecheck</code> mit <em>Module '"../src/notenrechner"' has no exported member 'notenstufe'</em>. Die Tests werden gar nicht mehr ausgeführt (<em>fail fast</em>).</p>
+<pre><span class="k">export function</span> notenstufe(note: number): string {
+  pruefeNote(note);
+  <span class="k">if</span> (note &lt;= <span class="s">1.5</span>) <span class="k">return</span> <span class="s">"sehr gut"</span>;
+  <span class="k">if</span> (note &lt;= <span class="s">2.5</span>) <span class="k">return</span> <span class="s">"gut"</span>;
+  <span class="k">if</span> (note &lt;= <span class="s">3.5</span>) <span class="k">return</span> <span class="s">"befriedigend"</span>;
+  <span class="k">if</span> (note &lt;= <span class="s">4.0</span>) <span class="k">return</span> <span class="s">"ausreichend"</span>;
+  <span class="k">return</span> <span class="s">"nicht ausreichend"</span>;
+}</pre></details>
+
+<!-- ============ Aufgabe 4 ============ -->
+<h2>Aufgabe 4 – Lint-Job, Abhängigkeiten und Matrix</h2>
+<p>Wir ergänzen eine schnelle statische Codeanalyse mit <a href="https://eslint.org">ESLint</a> und testen gegen mehrere Node.js-Versionen.</p>
+<ol>
+  <li>Fügt unter <code>jobs:</code> <strong>vor</strong> dem Job <code>test</code> einen Job <code>lint</code> ein:
+<pre>  <span class="k">lint</span>:
+    <span class="k">runs-on</span>: <span class="s">ubuntu-latest</span>
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: <span class="s">actions/checkout@v5</span>
+      - <span class="k">uses</span>: <span class="s">actions/setup-node@v5</span>
+        <span class="k">with</span>:
+          <span class="k">node-version</span>: <span class="s">24</span>
+      - <span class="k">run</span>: <span class="s">npm install</span>
+      - <span class="k">run</span>: <span class="s">npm run lint</span></pre></li>
+  <li>Sorgt dafür, dass <code>test</code> erst startet, wenn <code>lint</code> erfolgreich war (Schlüsselwort <code>needs</code>).</li>
+  <li>Lasst den Job <code>test</code> als <strong>Matrix</strong> mit den Node.js-Versionen 22 und 24 laufen:
+<pre>    <span class="k">strategy</span>:
+      <span class="k">matrix</span>:
+        <span class="k">node-version</span>: [<span class="s">22</span>, <span class="s">24</span>]
+    <span class="c"># ... und im Step setup-node:</span>
+          <span class="k">node-version</span>: <span class="s">${{ matrix.node-version }}</span></pre></li>
+  <li>Committet. <strong>Hinweis:</strong> Der Lint-Job wird vermutlich fehlschlagen. Findet im Log heraus, warum, und behebt die Ursache.</li>
+</ol>
+<p class="frage">Wie viele Jobs sehen wir jetzt im Workflow-Run? Welche laufen parallel, welche nacheinander? Warum steht <code>lint</code> vor <code>test</code>?</p>
+<details><summary>Lösungshinweis</summary>
+<p>ESLint meldet <code>'DEBUG_AUSGABE' is assigned a value but never used</code> (<code>@typescript-eslint/no-unused-vars</code>) in <code>src/notenrechner.ts</code>. Die Konstante wird entfernt. Danach läuft zuerst ein Lint-Job, anschließend laufen zwei Test-Jobs parallel. Lint ist schneller und billiger, deshalb kommt er zuerst (<em>fail fast</em>). Die vollständige Lösung steht in <code>musterloesung/ci.yml</code>.</p></details>
+
+<!-- ============ Aufgabe 5 ============ -->
+<h2>Aufgabe 5 – Pull Request mit Branch Protection</h2>
+<ol>
+  <li>Schützt <code>main</code>: <em>Settings › Rules › Rulesets › New branch ruleset</em> (alternativ <em>Settings › Branches › Add branch protection rule</em>).
+    <ul>
+      <li>Enforcement status: <strong>Active</strong>, Target: Default branch</li>
+      <li>Aktivieren: <strong>Require a pull request before merging</strong> und <strong>Require status checks to pass</strong></li>
+      <li>Als erforderliche Checks den Job <code>lint</code> und die beiden <code>test</code>-Jobs auswählen (sie erscheinen in der Suche, nachdem sie einmal gelaufen sind)</li>
+    </ul>
+  </li>
+  <li>Erstellt einen Branch <code>feature/grenze</code> (Branch-Auswahl oben links › neuen Namen eintippen).</li>
+  <li>Baut auf dem Branch absichtlich einen Fehler ein, z. B. <code>export const BESTEHENSGRENZE = 3.0;</code>, und öffnet einen Pull Request nach <code>main</code>.</li>
+  <li>Beobachtet den PR: Lässt er sich mergen? Behebt den Fehler auf dem Branch und merged anschließend.</li>
+</ol>
+
+<!-- ============ Bonus ============ -->
+<h2>Bonusaufgaben <span class="zeit">falls Zeit bleibt</span></h2>
+<h3>B1 – Status-Badge</h3>
+<p>Ergänzt in <code>README.md</code> ein Badge, das den aktuellen Pipeline-Status zeigt:</p>
+<pre>![CI](https://github.com/&lt;ihr-name&gt;/notenrechner-ci/actions/workflows/ci.yml/badge.svg)</pre>
+<h3>B2 – Testergebnisse als Artefakt</h3>
+<p>Lasst Vitest zusätzlich einen JUnit-Bericht schreiben und ladet ihn mit <code>actions/upload-artifact@v4</code> hoch:</p>
+<pre><span class="k">run</span>: <span class="s">npx vitest run --reporter=default --reporter=junit --outputFile.junit=testergebnisse.xml</span></pre>
+<p>Achtung: In einer Matrix braucht jedes Artefakt einen eindeutigen Namen. Damit der Bericht auch bei roten Tests hochgeladen wird, braucht der Upload-Step <code>if: always()</code>.</p>
+<h3>B3 – Reproduzierbare Builds mit Lockfile</h3>
+<p>Mit <code>npm install</code> kann jeder Lauf leicht unterschiedliche Paketversionen installieren. Führt lokal <code>npm install</code> aus und committet die entstandene <code>package-lock.json</code>. Ersetzt in der Pipeline <code>npm install</code> durch <code>npm ci</code> und ergänzt bei <code>setup-node</code> den Parameter <code>cache: npm</code>. Vergleicht die Laufzeit der Jobs vorher und nachher.</p>
+<h3>B4 – Diskussion: Von CI zu CD</h3>
+<p>Welche Schritte fehlen der Pipeline noch, damit man von <em>Continuous Delivery</em> sprechen kann? Was bräuchte es zusätzlich für <em>Continuous Deployment</em>? Skizziert die fehlenden Stages.</p>
+
+<!-- ============ Abschluss ============ -->
+<h2>Checkliste</h2>
+<ul class="check">
+  <li>Workflow-Datei liegt unter <code>.github/workflows/ci.yml</code></li>
+  <li>Pipeline läuft bei Push auf <code>main</code> und bei Pull Requests</li>
+  <li>Jobs <code>lint</code> → <code>test</code> (Matrix mit Node 22 und 24) sind grün</li>
+  <li>Funktion <code>notenstufe</code> ist implementiert und getestet</li>
+  <li><code>main</code> ist geschützt, Merge nur mit grünen Checks</li>
+</ul>
+
+<div class="box"><p><strong>Hinweis zu Versionen:</strong> Die verwendeten Action-Versionen (<code>checkout@v5</code>, <code>setup-node@v5</code>, <code>upload-artifact@v4</code>) und Node.js-Versionen entsprechen dem Stand bei Erstellung des Blatts. Neuere Hauptversionen finden Sie auf der jeweiligen Seite im GitHub Marketplace bzw. unter nodejs.org.</p></div>
+</main>
+</body>
+</html>
